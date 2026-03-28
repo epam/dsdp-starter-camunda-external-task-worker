@@ -1,0 +1,9 @@
+application-context:
+  storage: mongo
+
+storage:
+  application-context:
+    type: external
+  externalContext:
+    service:
+      base-url: http://localhost:8081/v1alpha/applications
