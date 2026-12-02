@@ -16,13 +16,11 @@
 
 package com.epam.digital.data.platform.taskworker;
 
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import com.epam.digital.data.platform.taskworker.config.TestConfig;
 import com.epam.digital.data.platform.taskworker.exception.ExternalTaskException;
 import com.epam.digital.data.platform.taskworker.exception.RetryableRuntimeException;
 import com.epam.digital.data.platform.taskworker.handler.AbstractExternalTaskHandler;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.VerificationException;
 import com.github.tomakehurst.wiremock.http.RequestMethod;
@@ -39,17 +37,20 @@ import org.camunda.bpm.client.task.impl.dto.BpmnErrorRequestDto;
 import org.camunda.bpm.client.task.impl.dto.CompleteRequestDto;
 import org.camunda.bpm.client.task.impl.dto.FailureRequestDto;
 import org.camunda.bpm.client.variable.impl.TypedValueField;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
+import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.annotation.EnableCaching;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.test.context.ActiveProfiles;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.HashMap;
 import java.util.List;
@@ -67,10 +68,12 @@ import static com.github.tomakehurst.wiremock.matching.RequestPatternBuilder.new
     ExternalTaskHandlerAutoConfiguration.class,
     TestConfig.class,
     BaseIT.TestTaskHandler.class,
-    CacheAutoConfiguration.class
+    CacheAutoConfiguration.class,
+    JacksonAutoConfiguration.class
 })
 @ActiveProfiles("test")
-@AutoConfigureObservability
+@AutoConfigureMetrics
+@AutoConfigureTracing
 @EnableCaching
 public abstract class BaseIT {
 
@@ -85,7 +88,7 @@ public abstract class BaseIT {
   @Autowired
   protected WireMockServer camundaMockServer;
   @Autowired
-  protected ObjectMapper objectMapper;
+  protected JsonMapper jsonMapper;
   @Autowired
   protected ExternalTaskClient client;
 
@@ -108,7 +111,7 @@ public abstract class BaseIT {
     client.stop();
   }
 
-  protected void mockFetchAndLock() throws JsonProcessingException {
+  protected void mockFetchAndLock() {
     stubFor(post(urlEqualTo("/api/external-task/fetchAndLock"))
         .inScenario("fetchAndLock")
         .whenScenarioStateIs(Scenario.STARTED)
@@ -116,7 +119,7 @@ public abstract class BaseIT {
         .willReturn(aResponse()
             .withStatus(200)
             .withHeader("Content-Type", "application/json")
-            .withBody(objectMapper.writeValueAsString(List.of(externalTask)))));
+            .withBody(jsonMapper.writeValueAsString(List.of(externalTask)))));
 
     stubFor(post(urlEqualTo("/api/external-task/fetchAndLock"))
         .inScenario("fetchAndLock")
@@ -124,7 +127,7 @@ public abstract class BaseIT {
         .willReturn(aResponse()
             .withStatus(200)
             .withHeader("Content-Type", "application/json")
-            .withBody(objectMapper.writeValueAsString(List.of()))));
+            .withBody(jsonMapper.writeValueAsString(List.of()))));
   }
 
   protected void mockComplete() {
@@ -142,11 +145,11 @@ public abstract class BaseIT {
         .willReturn(aResponse().withStatus(204)));
   }
 
-  protected boolean verifyComplete(CompleteRequestDto completeRequestDto) throws JsonProcessingException {
+  protected boolean verifyComplete(CompleteRequestDto completeRequestDto) {
     try {
       var urlPattern = new UrlPattern(new EqualToPattern(String.format("/api/external-task/%s/complete", externalTask.getId())), false);
       camundaMockServer.verify(newRequestPattern(RequestMethod.POST, urlPattern)
-          .withRequestBody(equalToJson(objectMapper.writeValueAsString(completeRequestDto))));
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(completeRequestDto))));
       return true;
     } catch (VerificationException e) {
       return false;
@@ -163,22 +166,22 @@ public abstract class BaseIT {
     camundaMockServer.verify(0, newRequestPattern(RequestMethod.POST, urlPattern));
   }
 
-  protected boolean verifyBpmnError(BpmnErrorRequestDto errorRequestDto) throws JsonProcessingException {
+  protected boolean verifyBpmnError(BpmnErrorRequestDto errorRequestDto) {
     try {
       var urlPattern = new UrlPattern(new EqualToPattern(String.format("/api/external-task/%s/bpmnError", externalTask.getId())), false);
       camundaMockServer.verify(newRequestPattern(RequestMethod.POST, urlPattern)
-          .withRequestBody(equalToJson(objectMapper.writeValueAsString(errorRequestDto))));
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(errorRequestDto))));
       return true;
     } catch (VerificationException e) {
       return false;
     }
   }
 
-  protected boolean verifyFailure(FailureRequestDto failureRequestDto) throws JsonProcessingException {
+  protected boolean verifyFailure(FailureRequestDto failureRequestDto) {
     try {
       var urlPattern = new UrlPattern(new EqualToPattern(String.format("/api/external-task/%s/failure", externalTask.getId())), false);
       camundaMockServer.verify(newRequestPattern(RequestMethod.POST, urlPattern)
-          .withRequestBody(equalToJson(objectMapper.writeValueAsString(failureRequestDto))));
+          .withRequestBody(equalToJson(jsonMapper.writeValueAsString(failureRequestDto))));
       return true;
     } catch (VerificationException e) {
       return false;
@@ -233,7 +236,7 @@ public abstract class BaseIT {
       // Set context variable
       applicationContextService.vars().put(externalTask.getProcessInstanceId(), "contextVar", input);
 
-      // Process reference to complex object if present
+      // Process reference to a complex object if present
       if (externalTask.getVariable("payloadRef") != null) {
         Map<String, Object> payload = this.<Map<String, Object>>resolveVariable(externalTask, "payloadRef")
             .orElseThrow(() -> new ExternalTaskException("VARIABLE_NOT_FOUND",

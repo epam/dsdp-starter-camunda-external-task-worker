@@ -123,7 +123,7 @@ public class TracingClientFactory extends PropertiesAwareClientFactory {
    * standard Camunda external task client APIs.
    *
    * @return a fully configured external task client with distributed tracing capabilities
-   * @throws IllegalStateException if required configuration properties are missing or invalid
+   * @throws IllegalStateException if required, configuration properties are missing or invalid
    * @see PropertiesAwareClientFactory#getObject()
    * @see TracingExternalTaskClientBuilder#build()
    */

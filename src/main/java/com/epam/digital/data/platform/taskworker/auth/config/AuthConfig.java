@@ -23,6 +23,7 @@ import com.epam.digital.data.platform.integration.idm.service.IdmService;
 import com.epam.digital.data.platform.taskworker.auth.DdmPropertiesAwareClientFactory;
 import com.epam.digital.data.platform.taskworker.auth.provider.KeycloakAuthProvider;
 import org.camunda.bpm.client.spring.impl.client.ClientPostProcessor;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -31,7 +32,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.lang.NonNull;
 
 /**
  * Configuration class that sets up authentication components for the external task worker.

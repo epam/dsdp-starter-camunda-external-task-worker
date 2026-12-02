@@ -15,7 +15,6 @@
  */
 package com.epam.digital.data.platform.taskworker.tracing.client;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.tracing.Tracer;
@@ -24,6 +23,7 @@ import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.camunda.bpm.client.impl.RequestDto;
 import org.camunda.bpm.client.impl.RequestExecutor;
 import org.slf4j.MDC;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Enhanced HTTP request executor that extends Camunda's {@link RequestExecutor} with
@@ -31,7 +31,7 @@ import org.slf4j.MDC;
  *
  * <p>This class provides comprehensive observability for HTTP requests made by Camunda external
  * task clients to the process engine. It instruments all HTTP requests with distributed tracing
- * observations and automatically propagates trace context using B3 tracing headers.
+ * observations and automatically propagates the trace context using B3 tracing headers.
  *
  * <p>Key features include:
  * <ul>
@@ -62,9 +62,9 @@ public class TracingRequestExecutor extends RequestExecutor {
    * Constructs a new TracingRequestExecutor with distributed tracing capabilities.
    *
    * @param httpClient          the Apache HttpClient instance for executing HTTP requests
-   * @param objectMapper        the Jackson ObjectMapper for JSON serialization/deserialization
+   * @param objectMapper the Jackson ObjectMapper for JSON serialization/deserialization
    * @param observationRegistry the registry for managing distributed tracing observations
-   * @param tracer              the tracer instance for accessing current span context
+   * @param tracer              the tracer instance for accessing the current span context
    */
   public TracingRequestExecutor(
       HttpClient httpClient,

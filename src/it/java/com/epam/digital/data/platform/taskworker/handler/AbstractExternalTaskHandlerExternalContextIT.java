@@ -16,11 +16,7 @@
 
 package com.epam.digital.data.platform.taskworker.handler;
 
-import com.epam.digital.data.platform.taskworker.BaseIT;
-import com.epam.digital.data.platform.taskworker.ExternalTaskHandlerAutoConfiguration;
 import com.epam.digital.data.platform.taskworker.ExternalContextBaseIT;
-import com.epam.digital.data.platform.taskworker.config.TestConfig;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -31,24 +27,12 @@ import org.camunda.bpm.client.task.impl.dto.CompleteRequestDto;
 import org.camunda.bpm.client.task.impl.dto.FailureRequestDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration;
-import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 
-@SpringBootTest(classes = {
-    ExternalTaskHandlerAutoConfiguration.class,
-    TestConfig.class,
-    BaseIT.TestTaskHandler.class,
-    CacheAutoConfiguration.class,
-    HttpMessageConvertersAutoConfiguration.class
-})
-@ActiveProfiles({"test", "mongo"})
 class AbstractExternalTaskHandlerExternalContextIT extends ExternalContextBaseIT {
 
   @Test
   @DisplayName("Should execute task and set external context variables")
-  void shouldExecuteTaskAndSetExternalContextVariables() throws JsonProcessingException {
+  void shouldExecuteTaskAndSetExternalContextVariables() {
     // Arrange
     externalTask.setVariables(Map.of(
         "inputVar", toTypedValue("test-input"),
@@ -68,7 +52,7 @@ class AbstractExternalTaskHandlerExternalContextIT extends ExternalContextBaseIT
     Awaitility.await().atMost(2, TimeUnit.SECONDS)
         .until(() -> verifyComplete(completeRequestDto));
 
-    // Verify that the variable was saved in external context
+    // Verify that the variable was saved in an external context
     Optional<String> savedVar = applicationContextService.vars().get(PROCESS_INSTANCE_ID, "contextVar");
     assertThat(savedVar).isPresent()
         .contains("test-input");
@@ -76,7 +60,7 @@ class AbstractExternalTaskHandlerExternalContextIT extends ExternalContextBaseIT
 
   @Test
   @DisplayName("Should resolve complex objects from external context")
-  void shouldResolveComplexObjectsFromExternalContext() throws JsonProcessingException {
+  void shouldResolveComplexObjectsFromExternalContext() {
     // Arrange
     var payload = Map.of("name", "john", "age", 30);
     applicationContextService.vars().put(PROCESS_INSTANCE_ID, "complexVar", payload);
@@ -98,7 +82,7 @@ class AbstractExternalTaskHandlerExternalContextIT extends ExternalContextBaseIT
 
   @Test
   @DisplayName("Should handle expression resolution failure gracefully")
-  void shouldHandleExpressionResolutionFailureGracefully() throws JsonProcessingException {
+  void shouldHandleExpressionResolutionFailureGracefully() {
     // Arrange
     externalTask.setVariables(Map.of("payloadRef", toTypedValue("{{- nonExistentVar -}}")));
 
@@ -120,7 +104,7 @@ class AbstractExternalTaskHandlerExternalContextIT extends ExternalContextBaseIT
 
   @Test
   @DisplayName("Should handle unexpected exceptions properly")
-  void shouldHandleUnexpectedExceptionsProperly() throws JsonProcessingException {
+  void shouldHandleUnexpectedExceptionsProperly() {
     // Arrange
     externalTask.setVariables(Map.of("inputVar", toTypedValue("crash")));
 
@@ -141,7 +125,7 @@ class AbstractExternalTaskHandlerExternalContextIT extends ExternalContextBaseIT
 
   @Test
   @DisplayName("Should report failure when required variable is missing")
-  void shouldReportFailureWhenRequiredVariableIsMissing() throws JsonProcessingException {
+  void shouldReportFailureWhenRequiredVariableIsMissing() {
     // Arrange
     externalTask.setVariables(Map.of());
 
@@ -155,6 +139,34 @@ class AbstractExternalTaskHandlerExternalContextIT extends ExternalContextBaseIT
     var failureRequestDto = new FailureRequestDto("test-worker-unique-identifier", "Technical error: IllegalArgumentException", "Required variable 'requiredVar' is missing in task test-task-id (process instance: test-process-instance)", 0, 0L, Map.of(), Map.of());
     Awaitility.await().atMost(2, TimeUnit.SECONDS)
         .until(() -> verifyFailure(failureRequestDto));
+
+    verifyCompleteNeverCalled();
+    verifyBpmnErrorNeverCalled();
+  }
+
+  @Test
+  @DisplayName("Should handle retryable exceptions properly")
+  void shouldHandleRetryableExceptionsProperly() {
+    // Arrange
+    externalTask.setVariables(Map.of("inputVar", toTypedValue("retryableCrash")));
+
+    mockFetchAndLock();
+    mockFailure();
+
+    // Act
+    client.start();
+
+    // Assert
+    var failureRequestDto = new FailureRequestDto(
+      "test-worker-unique-identifier",
+      "Technical error: RetryableRuntimeException",
+      "Simulated crash",
+      1,
+      20000L,
+      Map.of(),
+      Map.of());
+    Awaitility.await().atMost(2, TimeUnit.SECONDS)
+      .until(() -> verifyFailure(failureRequestDto));
 
     verifyCompleteNeverCalled();
     verifyBpmnErrorNeverCalled();

@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 EPAM Systems.
+ * Copyright 2026 EPAM Systems.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -123,7 +123,7 @@ public class TracingExternalTaskClientBuilder extends ExternalTaskClientBuilderI
    *   <li>HTTP method and URI tagging for detailed request analysis</li>
    * </ul>
    *
-   * <p>The method maintains all standard engine client functionality including:
+   * <p>The method maintains all standard engine client functionality, including:
    * <ul>
    *   <li>Request interceptor chain processing</li>
    *   <li>Worker ID and task configuration</li>
@@ -170,5 +170,20 @@ public class TracingExternalTaskClientBuilder extends ExternalTaskClientBuilderI
     super.lookupCustomDataFormats(dataFormats);
     // replace default json data format
     dataFormats.put(jsonDataFormat.getName(), jsonDataFormat);
+  }
+
+  /**
+   * Returns the {@link EngineClient} that was initialized during {@link #build()}.
+   *
+   * <p>This accessor is used by the RabbitMQ listener infrastructure to create a
+   * {@link com.epam.digital.data.platform.taskworker.tracing.client.TracingExternalTaskService}
+   * that can lock, complete, and report failures without a separate
+   * {@code fetchAndLock} subscription.
+   *
+   * @return the initialized engine client, or {@code null} if {@link #build()} has not been called yet
+   */
+  @Override
+  public EngineClient getEngineClient() {
+    return engineClient;
   }
 }

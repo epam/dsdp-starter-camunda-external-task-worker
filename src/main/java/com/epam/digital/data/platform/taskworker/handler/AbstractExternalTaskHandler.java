@@ -16,7 +16,7 @@
 
 package com.epam.digital.data.platform.taskworker.handler;
 
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import com.epam.digital.data.platform.taskworker.context.ExternalTaskHolder;
 import com.epam.digital.data.platform.taskworker.exception.ExternalTaskException;
 import com.epam.digital.data.platform.taskworker.exception.RetryableRuntimeException;
@@ -24,11 +24,14 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.camunda.bpm.client.exception.ExternalTaskClientException;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskHandler;
 import org.camunda.bpm.client.task.ExternalTaskService;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
+import com.epam.digital.data.platform.starter.audit.model.AuditUserInfo;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -153,9 +156,9 @@ public abstract class AbstractExternalTaskHandler implements ExternalTaskHandler
    * @param externalTaskService the service for interacting with the Camunda engine
    * @return a map of variables to add to the process instance upon task completion,
    * or {@code null} if no variables should be added
-   * @throws ExternalTaskException     if a business error occurs that should be reported as a BPMN error
-   * @throws RetryableRuntimeException if a retryable technical error occurs that should trigger retry logic
-   * @throws RuntimeException          if a non-retryable technical error occurs that should not be retried
+   * @throws ExternalTaskException     if a business error occurs, that should be reported as a BPMN error
+   * @throws RetryableRuntimeException if a retryable technical error occurs, that should trigger retry logic
+   * @throws RuntimeException          if a non-retryable technical error occurs, that should not be retried
    */
   @Nullable
   protected abstract Map<String, Object> executeExternalTask(
@@ -242,7 +245,7 @@ public abstract class AbstractExternalTaskHandler implements ExternalTaskHandler
         .orElseThrow(() -> {
           String errorMsg = String.format(MISSING_REQUIRED_VARIABLE,
               variableName, externalTask.getId(), externalTask.getProcessInstanceId());
-          log.error(errorMsg);
+          log.warn(errorMsg);
           return new IllegalArgumentException(errorMsg);
         });
   }
@@ -275,6 +278,28 @@ public abstract class AbstractExternalTaskHandler implements ExternalTaskHandler
         variableName, processInstanceId);
 
     return applicationContextService.vars().get(processInstanceId, variableName);
+  }
+
+  /**
+   * Extracts audit user information from the {@code x_user_context} process variable.
+   *
+   * <p>Reads {@code keycloakId} and {@code userName} from the context map. When the variable
+   * is absent, returns an empty {@link AuditUserInfo} — no {@code NullPointerException} is thrown.
+   *
+   * @param externalTask the current external task
+   * @return audit user info populated from the context variable, or an empty instance if absent;
+   *     never {@code null}
+   */
+  @NonNull
+  @SuppressWarnings("unchecked")
+  protected AuditUserInfo extractAuditUserInfo(@NonNull ExternalTask externalTask) {
+    var ctx = this.<Map<String, Object>>resolveVariable(externalTask, "x_user_context").orElse(null);
+    var info = new AuditUserInfo();
+    if (ctx != null) {
+      info.setUserKeycloakId((String) ctx.get("keycloakId"));
+      info.setUserName((String) ctx.get("userName"));
+    }
+    return info;
   }
 
   /**
@@ -336,7 +361,12 @@ public abstract class AbstractExternalTaskHandler implements ExternalTaskHandler
     log.info("Reporting BPMN error for task {} (process instance: {}): code={}, message={}",
         externalTask.getId(), externalTask.getProcessInstanceId(), errorCode, errorMessage);
 
-    externalTaskService.handleBpmnError(externalTask, errorCode, errorMessage, exception.getVariables());
+    try {
+      externalTaskService.handleBpmnError(externalTask, errorCode, errorMessage, exception.getVariables());
+    } catch (ExternalTaskClientException e) {
+      log.debug("Failed to report BPMN error for task {}: {}", externalTask.getId(), e.getMessage());
+      reportFailure(externalTask, externalTaskService, exception);
+    }
   }
 
   /**
@@ -405,7 +435,7 @@ public abstract class AbstractExternalTaskHandler implements ExternalTaskHandler
    *       with comprehensive metadata including task, process, and worker information</li>
    *   <li><strong>Context Setup:</strong> Establishes thread-local context using {@link ExternalTaskHolder}</li>
    *   <li><strong>Task Execution:</strong> Delegates to the abstract {@link #executeExternalTask} method</li>
-   *   <li><strong>Result Handling:</strong> Completes or reports errors based on execution outcome</li>
+   *   <li><strong>Result Handling:</strong> Completes or reports errors based on an execution outcome</li>
    *   <li><strong>Context Cleanup:</strong> Ensures thread-local resources are properly cleaned up</li>
    * </ol>
    *

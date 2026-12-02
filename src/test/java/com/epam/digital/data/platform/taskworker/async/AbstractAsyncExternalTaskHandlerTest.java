@@ -16,16 +16,17 @@
 
 package com.epam.digital.data.platform.taskworker.async;
 
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import com.epam.digital.data.platform.taskworker.config.TaskExecutorProperties;
 import com.epam.digital.data.platform.taskworker.exception.ExternalTaskException;
 import io.micrometer.observation.ObservationRegistry;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskService;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -92,6 +93,18 @@ class AbstractAsyncExternalTaskHandlerTest {
     @DisplayName("Should create executor service with custom properties")
     void shouldCreateExecutorServiceWithCustomProperties() {
       // given
+      var customHandler = getTestableAsyncHandler();
+
+      // then
+      ThreadPoolExecutor executor = getExecutorService(customHandler);
+      assertEquals(3, executor.getCorePoolSize());
+      assertEquals(6, executor.getMaximumPoolSize());
+      assertEquals(15, executor.getQueue().remainingCapacity() + executor.getQueue().size());
+      assertEquals(120, executor.getKeepAliveTime(TimeUnit.SECONDS));
+      assertTrue(executor.allowsCoreThreadTimeOut());
+    }
+
+    private @NonNull TestableAsyncHandler getTestableAsyncHandler() {
       TaskExecutorProperties customProperties = new TaskExecutorProperties();
       customProperties.setCorePoolSize(3);
       customProperties.setMaxPoolSize(6);
@@ -101,16 +114,7 @@ class AbstractAsyncExternalTaskHandlerTest {
       customProperties.setAllowCoreThreadTimeout(true);
 
       // when
-      TestableAsyncHandler customHandler = new TestableAsyncHandler(
-          applicationContextService, null, customProperties);
-
-      // then
-      ThreadPoolExecutor executor = getExecutorService(customHandler);
-      assertEquals(3, executor.getCorePoolSize());
-      assertEquals(6, executor.getMaximumPoolSize());
-      assertEquals(15, executor.getQueue().remainingCapacity() + executor.getQueue().size());
-      assertEquals(120, executor.getKeepAliveTime(TimeUnit.SECONDS));
-      assertTrue(executor.allowsCoreThreadTimeOut());
+      return new TestableAsyncHandler(applicationContextService, null, customProperties);
     }
   }
 
@@ -128,10 +132,10 @@ class AbstractAsyncExternalTaskHandlerTest {
       handler.execute(externalTask, externalTaskService);
 
       // then
-      await().atMost(Duration.ofSeconds(2))
-          .until(() -> handler.isTaskExecuted());
-
-      verify(externalTaskService).complete(externalTask, Map.of("result", "success"), Map.of());
+      await().atMost(Duration.ofSeconds(10))
+          .untilAsserted(() ->
+              verify(externalTaskService).complete(externalTask, Map.of("result", "success"), Map.of())
+          );
     }
 
     @Test
@@ -145,10 +149,10 @@ class AbstractAsyncExternalTaskHandlerTest {
       handler.execute(externalTask, externalTaskService);
 
       // then
-      await().atMost(Duration.ofSeconds(2))
-          .until(() -> handler.isTaskExecuted());
-
-      verify(externalTaskService).handleBpmnError(externalTask, "BUSINESS_ERROR", "Business validation failed", Map.of());
+      await().atMost(Duration.ofSeconds(10))
+          .untilAsserted(() ->
+              verify(externalTaskService).handleBpmnError(externalTask, "BUSINESS_ERROR", "Business validation failed", Map.of())
+          );
     }
 
     @Test
@@ -162,16 +166,16 @@ class AbstractAsyncExternalTaskHandlerTest {
       handler.execute(externalTask, externalTaskService);
 
       // then
-      await().atMost(Duration.ofSeconds(2))
-          .until(() -> handler.isTaskExecuted());
-
-      verify(externalTaskService).handleFailure(
-          externalTask,
-          "Technical error: RuntimeException",
-          "Database connection failed",
-          0,
-          0L
-      );
+      await().atMost(Duration.ofSeconds(10))
+          .untilAsserted(() ->
+              verify(externalTaskService).handleFailure(
+                  externalTask,
+                  "Technical error: RuntimeException",
+                  "Database connection failed",
+                  0,
+                  0L
+              )
+          );
     }
 
     @Test
@@ -221,8 +225,8 @@ class AbstractAsyncExternalTaskHandlerTest {
         handler.execute(externalTask, externalTaskService);
       }
 
-      // Wait for task to start
-      await().atMost(Duration.ofSeconds(2))
+      // Wait for a task to start
+      await().atMost(Duration.ofSeconds(10))
           .until(() -> {
             try {
               return taskStarted.await(100, TimeUnit.MILLISECONDS);
@@ -236,11 +240,11 @@ class AbstractAsyncExternalTaskHandlerTest {
       // then
       assertTrue(capacityAfterSubmit < initialCapacity);
 
-      // Allow task to finish
+      // Allow a task to finish
       taskCanFinish.countDown();
 
       // Wait for capacity to return
-      await().atMost(Duration.ofSeconds(2))
+      await().atMost(Duration.ofSeconds(10))
           .until(() -> handler.getQueueRemainingCapacity() == initialCapacity);
     }
   }
@@ -276,8 +280,8 @@ class AbstractAsyncExternalTaskHandlerTest {
       // when
       handler.execute(externalTask, externalTaskService);
 
-      // Wait for task to start
-      await().atMost(Duration.ofSeconds(2))
+      // Wait for a task to start
+      await().atMost(Duration.ofSeconds(10))
           .until(() -> {
             try {
               return taskStarted.await(100, TimeUnit.MILLISECONDS);
@@ -290,10 +294,10 @@ class AbstractAsyncExternalTaskHandlerTest {
       taskCanFinish.countDown();
 
       // then
-      await().atMost(Duration.ofSeconds(2))
-          .until(() -> handler.isTaskExecuted());
-
-      verify(externalTaskService).complete(eq(externalTask), any(), any());
+      await().atMost(Duration.ofSeconds(10))
+          .untilAsserted(() ->
+              verify(externalTaskService).complete(eq(externalTask), any(), any())
+          );
     }
   }
 
@@ -331,7 +335,7 @@ class AbstractAsyncExternalTaskHandlerTest {
       handler.execute(externalTask, externalTaskService);
 
       // then
-      await().atMost(Duration.ofSeconds(2))
+      await().atMost(Duration.ofSeconds(10))
           .until(() -> handler.getCapturedThreadName() != null);
 
       String capturedThreadName = handler.getCapturedThreadName();

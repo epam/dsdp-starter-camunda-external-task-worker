@@ -1,15 +1,17 @@
 package com.epam.digital.data.platform.taskworker.handler;
 
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.starter.audit.model.AuditUserInfo;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import com.epam.digital.data.platform.taskworker.context.ExternalTaskHolder;
 import com.epam.digital.data.platform.taskworker.exception.ExternalTaskException;
 import com.epam.digital.data.platform.taskworker.exception.RetryableRuntimeException;
 import io.micrometer.observation.tck.TestObservationRegistry;
 import io.micrometer.observation.tck.TestObservationRegistryAssert;
+import jakarta.validation.constraints.NotNull;
 import lombok.Setter;
+import org.camunda.bpm.client.exception.ExternalTaskClientException;
 import org.camunda.bpm.client.task.ExternalTask;
 import org.camunda.bpm.client.task.ExternalTaskService;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,11 +24,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,7 +60,7 @@ class AbstractExternalTaskHandlerTest {
     observationRegistry = TestObservationRegistry.create();
     handler = new TestableExternalTaskHandler(applicationContextService, observationRegistry);
 
-    // Setup common mock behaviors
+    // Set up common mock behaviors
     lenient().when(externalTask.getId()).thenReturn("test-task-id");
     lenient().when(externalTask.getProcessInstanceId()).thenReturn("test-process-instance-id");
     lenient().when(externalTask.getProcessDefinitionId()).thenReturn("test-process-definition-id");
@@ -451,6 +456,26 @@ class AbstractExternalTaskHandlerTest {
     }
 
     @Test
+    @DisplayName("Should report failure in case if BPMN error propagation failed.")
+    void shouldReportFailureInCaseIfBpmnErrorPropagationFailed() {
+      // given
+      ExternalTaskException exception = new ExternalTaskException("ERROR_CODE", "Error message");
+      doThrow(ExternalTaskClientException.class)
+          .when(externalTaskService).handleBpmnError(externalTask, "ERROR_CODE", "Error message", Map.of());
+
+      // when
+      handler.testReportBpmnError(externalTask, externalTaskService, exception);
+
+      // then
+      verify(externalTaskService).handleBpmnError(externalTask, "ERROR_CODE", "Error message", Map.of());
+      verify(externalTaskService).handleFailure(externalTask,
+          "Technical error: ExternalTaskException",
+          "Error message",
+          0,
+          0L);
+    }
+
+    @Test
     @DisplayName("Should report failure correctly")
     void shouldReportFailureCorrectly() {
       // given
@@ -466,6 +491,57 @@ class AbstractExternalTaskHandlerTest {
           "System error",
           0,
           0L
+      );
+    }
+  }
+
+  @Nested
+  @DisplayName("Audit User Info Extraction Tests")
+  class AuditUserInfoExtractionTests {
+
+    @Test
+    @DisplayName("Should extract keycloakId and userName when x_user_context is present")
+    void shouldExtractAllFieldsWhenContextPresent() {
+      when(externalTask.getVariable("x_user_context"))
+          .thenReturn(Map.of("keycloakId", "user-uuid-123", "userName", "john.doe"));
+
+      AuditUserInfo result = handler.testExtractAuditUserInfo(externalTask);
+
+      assertAll(
+          () -> assertNotNull(result),
+          () -> assertEquals("user-uuid-123", result.getUserKeycloakId()),
+          () -> assertEquals("john.doe", result.getUserName())
+      );
+    }
+
+    @Test
+    @DisplayName("Should return empty AuditUserInfo without NPE when x_user_context is absent")
+    void shouldReturnEmptyInfoWhenContextAbsent() {
+      when(externalTask.getVariable("x_user_context")).thenReturn(null);
+
+      AuditUserInfo result = handler.testExtractAuditUserInfo(externalTask);
+
+      assertAll(
+          () -> assertNotNull(result),
+          () -> assertNull(result.getUserKeycloakId()),
+          () -> assertNull(result.getUserName())
+      );
+    }
+
+    @Test
+    @DisplayName("Should handle null field values inside x_user_context without NPE")
+    void shouldHandleNullFieldsInsideContext() {
+      Map<String, Object> ctx = new java.util.HashMap<>();
+      ctx.put("keycloakId", null);
+      ctx.put("userName", null);
+      when(externalTask.getVariable("x_user_context")).thenReturn(ctx);
+
+      AuditUserInfo result = handler.testExtractAuditUserInfo(externalTask);
+
+      assertAll(
+          () -> assertNotNull(result),
+          () -> assertNull(result.getUserKeycloakId()),
+          () -> assertNull(result.getUserName())
       );
     }
   }
@@ -510,6 +586,10 @@ class AbstractExternalTaskHandlerTest {
     public void testReportFailure(ExternalTask externalTask, ExternalTaskService externalTaskService,
                                   Exception exception) {
       reportFailure(externalTask, externalTaskService, exception);
+    }
+
+    public AuditUserInfo testExtractAuditUserInfo(ExternalTask externalTask) {
+      return extractAuditUserInfo(externalTask);
     }
   }
 }

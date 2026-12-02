@@ -94,7 +94,16 @@ public class BpmnSpanData implements SpanData {
   }
 
   /**
-   * @deprecated
+   * Accepted
+   * The method is declared as deprecated in the OpenTelemetry SDK interface SpanData
+   * (InstrumentationLibraryInfo was replaced by InstrumentationScopeInfo), but BpmnSpanData
+   * must still override it to satisfy the interface contract, so it cannot be removed
+   * until the method is dropped from the SDK. The method intentionally throws
+   * UnsupportedOperationException, because exporters use getInstrumentationScopeInfo() instead.
+   * The suppression and the method should be removed after the OpenTelemetry SDK upgrade
+   * that deletes this method from SpanData.
+   *
+   * @deprecated use {@link #getInstrumentationScopeInfo()} instead
    */
   @Override
   @Deprecated(since = "InstrumentationLibraryInfo is deprecated")

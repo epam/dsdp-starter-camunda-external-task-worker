@@ -72,7 +72,7 @@ class AsyncTopicSubscriptionManagerTest {
     subscriptionManager = new AsyncTopicSubscriptionManager(
         asyncEngineClient, typedValues, clientLockDuration, observationRegistry);
 
-    // Setup handler map via reflection
+    // Set up handler map via reflection
     setupExternalTaskHandlers();
   }
 
@@ -123,7 +123,7 @@ class AsyncTopicSubscriptionManagerTest {
       when(asyncEngineClient.fetchAndLock(subscriptions, 5)).thenThrow(EngineClientException.class);
 
       // Mock the static LOG.handledEngineClientException method
-      try (MockedStatic<org.camunda.bpm.client.impl.ExternalTaskClientLogger> mockLogger =
+      try (MockedStatic<org.camunda.bpm.client.impl.ExternalTaskClientLogger> ignored =
                mockStatic(org.camunda.bpm.client.impl.ExternalTaskClientLogger.class)) {
 
         // when
@@ -174,9 +174,7 @@ class AsyncTopicSubscriptionManagerTest {
       handlersField.set(subscriptionManager, emptyHandlers);
 
       // when & then
-      assertThrows(NoSuchElementException.class, () -> {
-        subscriptionManager.externalTaskHandler();
-      });
+      assertThrows(NoSuchElementException.class, () -> subscriptionManager.externalTaskHandler());
     }
   }
 
@@ -204,7 +202,7 @@ class AsyncTopicSubscriptionManagerTest {
   }
 
   private Field getExternalTaskHandlersField() throws Exception {
-    // Access the protected field from parent class
+    // Access the protected field from the parent class
     Field field = subscriptionManager.getClass().getSuperclass().getSuperclass()
         .getDeclaredField("externalTaskHandlers");
     field.setAccessible(true);

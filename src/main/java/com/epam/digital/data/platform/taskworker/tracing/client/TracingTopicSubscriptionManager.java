@@ -139,7 +139,7 @@ public class TracingTopicSubscriptionManager extends TopicSubscriptionManager {
   /**
    * Registers Micrometer counter metrics for the number of locked tasks grouped by topic name.
    *
-   * <p>This method analyzes the fetch and lock response and creates counter metrics with
+   * <p>This method analyzes the fetch and lock response and creates counter-metrics with
    * the name "camunda.external.task.worker.fetched.tasks" and a "topic" tag indicating
    * the topic name. This enables monitoring of task processing patterns across different
    * business processes and topics.

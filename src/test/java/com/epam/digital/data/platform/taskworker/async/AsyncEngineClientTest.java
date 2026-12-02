@@ -126,7 +126,7 @@ class AsyncEngineClientTest {
           eq(ExternalTaskImpl[].class)
       )).thenReturn(expectedTasks);
 
-      // when - request more than client maximum
+      // when - request more than a client maximum
       asyncEngineClient.fetchAndLock(topics, 15);
 
       // then

@@ -24,9 +24,9 @@ import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.tracing.Tracer;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.camunda.bpm.client.interceptor.impl.RequestInterceptorHandler;
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationEventPublisherAware;
-import org.springframework.lang.NonNull;
 
 /**
  * Enhanced external task client builder that extends {@link TracingExternalTaskClientBuilder}

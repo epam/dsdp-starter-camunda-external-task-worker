@@ -16,20 +16,25 @@
 
 package com.epam.digital.data.platform.taskworker;
 
-import com.epam.digital.data.platform.storage.form.service.SerializationService;
-import com.epam.digital.data.platform.taskworker.config.ExternalContextWireMockConfig;
-import com.epam.digital.data.platform.taskworker.config.TestConfig;
-import com.github.tomakehurst.wiremock.WireMockServer;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.ok;
 import static com.github.tomakehurst.wiremock.client.WireMock.put;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
+
+import com.epam.digital.data.platform.encoder.ExternalContextEncoder;
+import com.epam.digital.data.platform.taskworker.config.ExternalContextWireMockConfig;
+import com.epam.digital.data.platform.taskworker.config.TestConfig;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import feign.RequestTemplate;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
-import org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration;
+import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.openfeign.FeignAutoConfiguration;
 import org.springframework.test.context.ActiveProfiles;
@@ -39,7 +44,8 @@ import org.springframework.test.context.ActiveProfiles;
     ExternalContextWireMockConfig.class,
     TestConfig.class,
     BaseIT.TestTaskHandler.class,
-    CacheAutoConfiguration.class
+    CacheAutoConfiguration.class,
+    JacksonAutoConfiguration.class
 })
 @ImportAutoConfiguration(FeignAutoConfiguration.class)
 @ActiveProfiles({"test", "mongo"})
@@ -49,13 +55,20 @@ public abstract class ExternalContextBaseIT extends BaseIT {
   @Qualifier("externalContextMockServer")
   protected WireMockServer externalContextMockServer;
 
-  protected SerializationService serializationService;
+  private ExternalContextEncoder encoder;
 
   @BeforeEach
   @Override
   public void setUp() {
     super.setUp();
-    serializationService = new SerializationService(objectMapper);
+    encoder = new ExternalContextEncoder(jsonMapper);
+  }
+
+  protected String encodeBody(Object value) {
+    var template = new RequestTemplate();
+    Type type = (value == null) ? Object.class : value.getClass();
+    encoder.encode(value, type, template);
+    return new String(template.body(), StandardCharsets.UTF_8);
   }
 
   protected void mockExternalContextGetVar(String key, Object value) {
@@ -64,7 +77,7 @@ public abstract class ExternalContextBaseIT extends BaseIT {
             .willReturn(aResponse()
                 .withStatus(200)
                 .withHeader("Content-Type", "application/json")
-                .withBody(serializationService.serialize(value)))
+                .withBody(encodeBody(value)))
     );
   }
 

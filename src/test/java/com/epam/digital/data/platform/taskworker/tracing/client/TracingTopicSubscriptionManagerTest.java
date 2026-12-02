@@ -192,9 +192,7 @@ class TracingTopicSubscriptionManagerTest {
       when(engineClient.fetchAndLock(subscriptions)).thenReturn(tasks);
 
       // when & then - should not throw exception
-      assertDoesNotThrow(() -> {
-        invokeProtectedFetchAndLock(managerWithEmptyRegistry, subscriptions);
-      });
+      assertDoesNotThrow(() -> invokeProtectedFetchAndLock(managerWithEmptyRegistry, subscriptions));
     }
   }
 
@@ -254,12 +252,12 @@ class TracingTopicSubscriptionManagerTest {
       Counter topic1Counter = meterRegistry.get("camunda.external.task.worker.fetched.tasks")
           .tag("topic", "topic1")
           .counter();
-      assertEquals(2.0, topic1Counter.count()); // 1 from first call + 1 from second call
+      assertEquals(2.0, topic1Counter.count()); // 1 from the first call + 1 from the second call
 
       Counter topic2Counter = meterRegistry.get("camunda.external.task.worker.fetched.tasks")
           .tag("topic", "topic2")
           .counter();
-      assertEquals(1.0, topic2Counter.count()); // 1 from second call
+      assertEquals(1.0, topic2Counter.count()); // 1 from the second call
     }
   }
 

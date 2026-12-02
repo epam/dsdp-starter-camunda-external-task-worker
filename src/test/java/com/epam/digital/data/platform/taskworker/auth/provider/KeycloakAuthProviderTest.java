@@ -48,16 +48,16 @@ class KeycloakAuthProviderTest {
 
   static Stream<Arguments> tokenTestCases() {
     return Stream.of(
-        Arguments.of("test-access-token", "Valid access token"),
-        Arguments.of(null, "Null token"),
-        Arguments.of("", "Empty token")
+        Arguments.of("test-access-token"),
+        Arguments.of((Object) null),
+        Arguments.of("")
     );
   }
 
   @ParameterizedTest(name = "Should handle {1}")
   @MethodSource("tokenTestCases")
   @DisplayName("Should correctly handle different token values")
-  void shouldHandleTokenCases(String token, String testDescription) {
+  void shouldHandleTokenCases(String token) {
     // given
     when(idmService.getClientAccessToken()).thenReturn(token);
     

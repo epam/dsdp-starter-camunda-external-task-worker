@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 EPAM Systems.
+ * Copyright 2026 EPAM Systems.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@
 package com.epam.digital.data.platform.taskworker;
 
 import com.epam.digital.data.platform.taskworker.config.TaskExecutorProperties;
+import com.epam.digital.data.platform.taskworker.rabbitmq.config.RabbitMqConsumerProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.ComponentScan;
@@ -26,7 +27,7 @@ import org.springframework.context.annotation.ComponentScan;
  *
  * <p>This autoconfiguration class enables component scanning for external task handlers
  * and related infrastructure components within the taskworker package. It serves as the
- * entry point for Spring Boot's autoconfiguration mechanism to discover and register
+ * entry point for Spring Boot's an autoconfiguration mechanism to discover and register
  * all external task processing components.
  *
  * <p>The configuration automatically discovers and registers:
@@ -50,6 +51,6 @@ import org.springframework.context.annotation.ComponentScan;
  */
 @AutoConfiguration
 @ComponentScan
-@EnableConfigurationProperties(TaskExecutorProperties.class)
+@EnableConfigurationProperties({TaskExecutorProperties.class, RabbitMqConsumerProperties.class})
 public class ExternalTaskHandlerAutoConfiguration {
 }

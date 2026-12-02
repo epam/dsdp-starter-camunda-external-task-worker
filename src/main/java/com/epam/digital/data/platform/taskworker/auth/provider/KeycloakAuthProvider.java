@@ -20,7 +20,7 @@ import com.epam.digital.data.platform.integration.idm.service.IdmService;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.client.interceptor.ClientRequestContext;
 import org.camunda.bpm.client.interceptor.ClientRequestInterceptor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Interceptor implementation that adds Keycloak authentication token to external task worker requests.

@@ -25,7 +25,7 @@ import lombok.Getter;
  * that means that this external task is going to be executed once more if retry count is not 0.
  *
  * <p>Use this for retryable exceptions like timeout or service unavailable.
- * Technical errors should use regular runtime exceptions with 0 retry.
+ * Technical errors should use regular runtime exceptions with 0 retries.
  */
 @Getter
 public class RetryableRuntimeException extends RuntimeException {
@@ -36,7 +36,7 @@ public class RetryableRuntimeException extends RuntimeException {
   private final long retryDelayInMillis;
 
   /**
-   * Constructs a new RetryableRuntimeException with default retry count and the specified delay and detail message.
+   * Constructs a new RetryableRuntimeException with a default retry count and the specified delay and detail message.
    * Uses {@link #DEFAULT_RETRY_COUNT} for the number of retry attempts.
    *
    * @param retryDelay the delay in milliseconds before the next retry attempt
@@ -47,7 +47,7 @@ public class RetryableRuntimeException extends RuntimeException {
   }
 
   /**
-   * Constructs a new RetryableRuntimeException with default retry count and the specified delay, detail message,
+   * Constructs a new RetryableRuntimeException with a default retry count and the specified delay, detail message,
    * and cause.
    * Uses {@link #DEFAULT_RETRY_COUNT} for the number of retry attempts.
    *

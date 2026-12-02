@@ -17,10 +17,9 @@
 package com.epam.digital.data.platform.taskworker.config;
 
 import com.epam.digital.data.platform.integration.idm.service.IdmService;
-import com.epam.digital.data.platform.storage.form.factory.StorageServiceFactory;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
-import com.epam.digital.data.platform.storage.form.service.ExternalContextService;
-import org.springframework.beans.factory.annotation.Qualifier;
+import com.epam.digital.data.platform.client.ExternalContextService;
+import com.epam.digital.data.platform.storage.context.factory.ApplicationContextServiceFactory;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
@@ -29,14 +28,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @ConditionalOnProperty(prefix = "storage.application-context", name = "type", havingValue = "external")
 @EnableFeignClients(clients = {
-    ExternalContextService.class
+  ExternalContextService.class
 })
 public class ExternalApplicationContextConfig {
 
   @Bean
-  public ApplicationContextService mongoApplicationContextService(@Qualifier("storageServiceFactory") StorageServiceFactory factory,
-                                                                  ExternalContextService service,
-                                                                  IdmService idmService) {
-    return factory.applicationExternalContextService(service, idmService);
+  public ApplicationContextService applicationContextService(ExternalContextService externalContextService,
+                                                             IdmService idmService) {
+    return new ApplicationContextServiceFactory()
+      .applicationExternalContextService(externalContextService, idmService);
   }
 }

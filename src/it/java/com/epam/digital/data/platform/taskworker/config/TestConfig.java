@@ -17,7 +17,6 @@
 package com.epam.digital.data.platform.taskworker.config;
 
 import com.epam.digital.data.platform.taskworker.tracing.client.TracingClientFactory;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import org.camunda.bpm.client.spring.impl.client.ClientPostProcessor;
@@ -25,6 +24,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -36,7 +37,7 @@ public class TestConfig {
 
   @Bean
   public ObjectMapper objectMapper() {
-    return new ObjectMapper();
+    return JsonMapper.builder().build();
   }
 
   @Bean(destroyMethod = "stop")

@@ -132,11 +132,11 @@ tracingSubscription.afterPropertiesSet();
     List<String> immutableVariables = List.of("var1", "var2");
     when(subscriptionConfiguration.getVariableNames()).thenReturn(immutableVariables);
 
-    // when & then - should not throw exception despite immutable source list
+    // when & then - should not throw exception despite an immutable source list
     assertDoesNotThrow(() -> tracingSubscription.afterPropertiesSet());
 
     verify(subscriptionConfiguration).setVariableNames(argThat(variables -> {
-      // Verify new list was created and is mutable
+      // Verify a new list was created and is mutable
       return variables instanceof ArrayList &&
           variables.size() == 4 &&
           variables.contains("var1") &&

@@ -60,7 +60,7 @@ class TracingExternalTaskServiceTest {
     observationRegistry = TestObservationRegistry.create();
     tracingService = new TracingExternalTaskService(engineClient, observationRegistry);
 
-    // Setup common mock behaviors
+    // Set up common mock behaviors
     lenient().when(externalTask.getId()).thenReturn("test-task-id");
     lenient().when(externalTask.getTopicName()).thenReturn("test-topic");
     when(engineClient.getWorkerId()).thenReturn("test-worker-id");
@@ -77,7 +77,7 @@ class TracingExternalTaskServiceTest {
       Map<String, Object> variables = Map.of("result", "success");
       Map<String, Object> localVariables = Map.of("local", "value");
 
-      // Create spy to verify super method call
+      // Create a spy to verify a super method call
       TracingExternalTaskService spyService = spy(tracingService);
       doNothing().when(spyService).complete(anyString(), any(), any());
 
@@ -87,7 +87,7 @@ class TracingExternalTaskServiceTest {
       // then
       verify(spyService).complete("test-task-id", variables, localVariables);
 
-      // Verify observation was created with correct name and tags
+      // Verify observation was created with the correct name and tags
       TestObservationRegistryAssert.assertThat(observationRegistry)
           .hasObservationWithNameEqualTo("camunda.external.task.worker.complete.task")
           .that()

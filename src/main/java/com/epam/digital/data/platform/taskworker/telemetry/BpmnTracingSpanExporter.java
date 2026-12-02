@@ -24,7 +24,7 @@ import io.opentelemetry.sdk.trace.data.LinkData;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -43,7 +43,7 @@ import java.util.Collection;
  *   <li>Detection of spans containing Camunda BPM tracing attributes</li>
  *   <li>Creation of linked BPMN spans with proper trace correlation</li>
  *   <li>Preservation of business process context across service boundaries</li>
- *   <li>Integration with existing OpenTelemetry span export infrastructure</li>
+ *   <li>Integration with the existing OpenTelemetry span export infrastructure</li>
  * </ul>
  *
  * <p>The exporter specifically looks for the following Camunda tracing attributes:
@@ -84,7 +84,7 @@ public class BpmnTracingSpanExporter implements SpanExporter {
    *
    * <p>This method processes the provided spans and creates additional BPMN-enhanced spans
    * for any spans that contain Camunda business process tracing information. The enhanced
-   * spans maintain proper trace correlation with the originating business process while
+   * spans maintain a proper trace correlation with the originating business process while
    * preserving all original span data.
    *
    * <p>The export process:

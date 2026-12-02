@@ -96,7 +96,7 @@ class BpmnTracingSpanExporterTest {
     bpmnExporter = new BpmnTracingSpanExporter(delegateExporter);
     successResult = CompletableResultCode.ofSuccess();
 
-    // Setup common mock behaviors
+    // Set up common mock behaviors
     lenient().when(delegateExporter.export(any())).thenReturn(successResult);
 
     setupSpanWithBpmnData();
@@ -127,7 +127,7 @@ class BpmnTracingSpanExporterTest {
   private void setupSpanWithoutBpmnData() {
     Attributes attributesWithoutBpmn = Attributes.builder()
         .put(AttributeKey.stringKey("http.method"), "GET")
-        .put(AttributeKey.stringKey("http.url"), "http://example.com")
+        .put(AttributeKey.stringKey("http.url"), "https://example.com")
         .build();
 
     lenient().when(spanWithoutBpmnData.getAttributes()).thenReturn(attributesWithoutBpmn);

@@ -44,7 +44,7 @@ public class ExternalTaskException extends Exception {
    * Additional variables to be set in the process instance when the error occurs.
    * These variables can be used by the process to handle the error condition appropriately.
    */
-  private transient final Map<String, Object> variables;
+  private final transient Map<String, Object> variables;
 
   /**
    * Creates a new external task exception with error code and message.

@@ -16,7 +16,6 @@
 
 package com.epam.digital.data.platform.taskworker.tracing.client;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.observation.tck.TestObservationRegistry;
 import io.micrometer.observation.tck.TestObservationRegistryAssert;
 import io.micrometer.tracing.Span;
@@ -32,11 +31,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 
@@ -73,9 +71,6 @@ class TracingRequestExecutorTest {
   @Mock
   private RequestDto requestDto;
 
-  @Captor
-  private ArgumentCaptor<String> headerValueCaptor;
-
   private TestObservationRegistry observationRegistry;
   private TracingRequestExecutor tracingExecutor;
 
@@ -84,7 +79,7 @@ class TracingRequestExecutorTest {
     observationRegistry = TestObservationRegistry.create();
     tracingExecutor = new TracingRequestExecutor(httpClient, objectMapper, observationRegistry, tracer);
 
-    // Setup common mock behaviors
+    // Set up common mock behaviors
     lenient().when(httpRequest.getMethod()).thenReturn("GET");
     lenient().when(httpRequest.getRequestUri()).thenReturn("http://camunda:8080/engine-rest/external-task/fetchAndLock");
 

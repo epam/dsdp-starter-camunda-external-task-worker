@@ -1,0 +1,30 @@
+spring:
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+external-task:
+  rabbitmq:
+    enabled: true
+    concurrent-consumers: 1
+    max-concurrent-consumers: 1
+    prefetch-count: 1
+    retry-max-attempts: 0   # disable retry interceptor in tests
+    topics:
+      - topic-name: rabbitmq-test-task
+        queue-name: test-external-tasks
+        exchange-name: bpm.external-tasks
+        routing-key: rabbitmq-test-task
+      - topic-name: rabbitmq-second-task
+        queue-name: test-external-tasks-second
+        exchange-name: bpm.external-tasks
+        routing-key: rabbitmq-second-task
+
+camunda:
+  bpm:
+    client:
+      base-url: http://localhost:8093/api
+      disable-auto-fetching: true   # HTTP polling is replaced by RabbitMQ delivery
+      worker-id: "test-worker-unique-identifier"
