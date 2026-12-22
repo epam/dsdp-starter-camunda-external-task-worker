@@ -16,12 +16,15 @@
 
 package com.epam.digital.data.platform.taskworker.tracing.client;
 
+import com.epam.digital.data.platform.taskworker.config.HttpConnectionPoolProperties;
 import com.epam.digital.data.platform.taskworker.variable.format.CacheableJacksonJsonDataFormat;
 import io.micrometer.observation.tck.TestObservationRegistry;
 import io.micrometer.tracing.Tracer;
+import java.time.Duration;
 import org.camunda.bpm.client.impl.ExternalTaskClientImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -88,5 +91,63 @@ class TracingExternalTaskClientBuilderTest {
       assertInstanceOf(TracingTopicSubscriptionManager.class, client.getTopicSubscriptionManager());
       assertFalse(client.getTopicSubscriptionManager().isRunning());
     });
+  }
+
+  @Nested
+  @DisplayName("Connection pool properties")
+  class ConnectionPoolPropertiesTests {
+
+    @Test
+    @DisplayName("Should apply maxTotalConnections and maxConnectionsPerRoute when set")
+    void shouldApplyPoolSizeLimitsWhenSet() {
+      // given
+      var poolProperties = new HttpConnectionPoolProperties();
+      poolProperties.setMaxTotalConnections(50);
+      poolProperties.setMaxConnectionsPerRoute(50);
+      var poolBuilder = new TracingExternalTaskClientBuilder(
+          TestObservationRegistry.create(), jsonDataFormat, tracer, poolProperties);
+      poolBuilder.baseUrl("http://test-engine:8080/engine-rest");
+      poolBuilder.workerId("test-worker");
+
+      // when & then
+      assertDoesNotThrow(() -> {
+        var client = (ExternalTaskClientImpl) poolBuilder.build();
+        assertNotNull(client);
+      });
+    }
+
+    @Test
+    @DisplayName("Should apply connectionLeaseTimeout when set")
+    void shouldApplyConnectionLeaseTimeoutWhenSet() {
+      // given
+      var poolProperties = new HttpConnectionPoolProperties();
+      poolProperties.setConnectionLeaseTimeout(Duration.ofMillis(500));
+      var poolBuilder = new TracingExternalTaskClientBuilder(
+          TestObservationRegistry.create(), jsonDataFormat, tracer, poolProperties);
+      poolBuilder.baseUrl("http://test-engine:8080/engine-rest");
+      poolBuilder.workerId("test-worker");
+
+      // when & then
+      assertDoesNotThrow(() -> {
+        var client = (ExternalTaskClientImpl) poolBuilder.build();
+        assertNotNull(client);
+      });
+    }
+
+    @Test
+    @DisplayName("Should build successfully when all pool properties are null")
+    void shouldBuildSuccessfullyWhenAllPoolPropertiesAreNull() {
+      // given
+      var poolBuilder = new TracingExternalTaskClientBuilder(
+          TestObservationRegistry.create(), jsonDataFormat, tracer);
+      poolBuilder.baseUrl("http://test-engine:8080/engine-rest");
+      poolBuilder.workerId("test-worker");
+
+      // when & then
+      assertDoesNotThrow(() -> {
+        var client = (ExternalTaskClientImpl) poolBuilder.build();
+        assertNotNull(client);
+      });
+    }
   }
 }

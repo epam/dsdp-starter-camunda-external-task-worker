@@ -15,17 +15,20 @@
  */
 package com.epam.digital.data.platform.taskworker.tracing.client;
 
+import com.epam.digital.data.platform.taskworker.config.HttpConnectionPoolProperties;
 import com.epam.digital.data.platform.taskworker.variable.format.CacheableJacksonJsonDataFormat;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.tracing.Tracer;
-import lombok.RequiredArgsConstructor;
+import java.util.Map;
+import java.util.Optional;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.util.Timeout;
 import org.camunda.bpm.client.impl.EngineClient;
 import org.camunda.bpm.client.impl.ExternalTaskClientBuilderImpl;
 import org.camunda.bpm.client.impl.RequestExecutor;
 import org.camunda.bpm.client.interceptor.impl.RequestInterceptorHandler;
 import org.camunda.bpm.client.spi.DataFormat;
-
-import java.util.Map;
 
 /**
  * Enhanced external task client builder that extends Camunda's {@link ExternalTaskClientBuilderImpl}
@@ -53,7 +56,6 @@ import java.util.Map;
  * @see TracingTopicSubscriptionManager
  * @see TracingRequestExecutor
  */
-@RequiredArgsConstructor
 public class TracingExternalTaskClientBuilder extends ExternalTaskClientBuilderImpl {
 
   /**
@@ -73,6 +75,44 @@ public class TracingExternalTaskClientBuilder extends ExternalTaskClientBuilderI
    * throughout the external task processing lifecycle.
    */
   protected final Tracer tracer;
+
+  /** Optional HTTP connection pool settings. When all fields are {@code null}, builder defaults apply. */
+  protected final HttpConnectionPoolProperties connectionPoolProperties;
+
+  /**
+   * Creates a builder with explicit connection pool settings.
+   *
+   * @param observationRegistry      the registry for distributed tracing observations
+   * @param jsonDataFormat           the cacheable JSON data format for variable processing
+   * @param tracer                   the tracer for span context access and propagation
+   * @param connectionPoolProperties optional HTTP connection pool settings; when {@code null} fields,
+   *                                 builder defaults apply
+   */
+  public TracingExternalTaskClientBuilder(
+      ObservationRegistry observationRegistry,
+      CacheableJacksonJsonDataFormat jsonDataFormat,
+      Tracer tracer,
+      HttpConnectionPoolProperties connectionPoolProperties) {
+    this.observationRegistry = observationRegistry;
+    this.jsonDataFormat = jsonDataFormat;
+    this.tracer = tracer;
+    this.connectionPoolProperties = connectionPoolProperties;
+  }
+
+  /**
+   * Creates a builder with empty (all-null) connection pool properties.
+   * Kept public for backward compatibility with callers that construct the builder directly.
+   *
+   * @param observationRegistry the registry for distributed tracing observations
+   * @param jsonDataFormat      the cacheable JSON data format for variable processing
+   * @param tracer              the tracer for span context access and propagation
+   */
+  public TracingExternalTaskClientBuilder(
+      ObservationRegistry observationRegistry,
+      CacheableJacksonJsonDataFormat jsonDataFormat,
+      Tracer tracer) {
+    this(observationRegistry, jsonDataFormat, tracer, new HttpConnectionPoolProperties());
+  }
 
   /**
    * Initializes the topic subscription manager with distributed tracing capabilities.
@@ -138,11 +178,37 @@ public class TracingExternalTaskClientBuilder extends ExternalTaskClientBuilderI
   protected void initEngineClient() {
     RequestInterceptorHandler requestInterceptorHandler = new RequestInterceptorHandler(interceptors);
     httpClientBuilder.addRequestInterceptorLast(requestInterceptorHandler);
+    customizeHttpClient();
     RequestExecutor requestExecutor = new TracingRequestExecutor(
         httpClientBuilder.build(), objectMapper, observationRegistry, tracer);
 
     engineClient = new EngineClient(workerId, maxTasks, asyncResponseTimeout, getBaseUrl(), requestExecutor,
         usePriority, orderingConfig);
+  }
+
+  /**
+   * Applies {@link HttpConnectionPoolProperties} to {@code httpClientBuilder}: pool size limits when set,
+   * and {@code connectionRequestTimeout} for the lease wait time when set.
+   * {@code null} fields leave the Apache HttpClient defaults untouched.
+   */
+  protected void customizeHttpClient() {
+    var maxTotal = connectionPoolProperties.getMaxTotalConnections();
+    var maxPerRoute = connectionPoolProperties.getMaxConnectionsPerRoute();
+    var leaseTimeout = connectionPoolProperties.getConnectionLeaseTimeout();
+
+    if (maxTotal != null || maxPerRoute != null) {
+      var connManager = PoolingHttpClientConnectionManagerBuilder.create();
+      Optional.ofNullable(maxTotal).ifPresent(connManager::setMaxConnTotal);
+      Optional.ofNullable(maxPerRoute).ifPresent(connManager::setMaxConnPerRoute);
+      httpClientBuilder.setConnectionManager(connManager.build());
+    }
+
+    if (leaseTimeout != null) {
+      httpClientBuilder.setDefaultRequestConfig(
+          RequestConfig.custom()
+              .setConnectionRequestTimeout(Timeout.ofMilliseconds(leaseTimeout.toMillis()))
+              .build());
+    }
   }
 
   /**

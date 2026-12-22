@@ -16,6 +16,7 @@
 
 package com.epam.digital.data.platform.taskworker;
 
+import com.epam.digital.data.platform.taskworker.config.HttpConnectionPoolProperties;
 import com.epam.digital.data.platform.taskworker.config.TaskExecutorProperties;
 import com.epam.digital.data.platform.taskworker.rabbitmq.config.RabbitMqConsumerProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -51,6 +52,6 @@ import org.springframework.context.annotation.ComponentScan;
  */
 @AutoConfiguration
 @ComponentScan
-@EnableConfigurationProperties({TaskExecutorProperties.class, RabbitMqConsumerProperties.class})
+@EnableConfigurationProperties({TaskExecutorProperties.class, RabbitMqConsumerProperties.class, HttpConnectionPoolProperties.class})
 public class ExternalTaskHandlerAutoConfiguration {
 }

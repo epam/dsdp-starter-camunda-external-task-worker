@@ -14,7 +14,7 @@ Camunda 7.24 external task workers. Consumers depend on the artifact
 handler classes; everything else (client wiring, Keycloak auth, OTel tracing, async thread pool,
 variable resolution) is auto-configured.
 
-There are no Maven submodules — single-module project, Java 21.
+There are no Maven submodules — single-module project, Java 25.
 
 ## Build & Test Commands
 
@@ -31,7 +31,7 @@ mvn failsafe:integration-test -Dit.test=YourIT  # single IT class
 ## Code Style
 
 ### General
-- Java 21, Spring Boot 4.1.x; follow Google Java Style Guide
+- Java 25, Spring Boot 4.1.x; follow Google Java Style Guide
 - **2-space indentation**, max **120-character line length**, UTF-8 encoding
 - Prefer constructor injection — never `@Autowired` on fields
 - Use `var` for local variables where the type is obvious from context

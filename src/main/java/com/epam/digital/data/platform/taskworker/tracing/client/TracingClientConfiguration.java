@@ -16,6 +16,7 @@
 package com.epam.digital.data.platform.taskworker.tracing.client;
 
 import com.epam.digital.data.platform.taskworker.async.AbstractAsyncExternalTaskHandler;
+import com.epam.digital.data.platform.taskworker.config.HttpConnectionPoolProperties;
 import com.epam.digital.data.platform.taskworker.variable.format.CacheableJacksonJsonDataFormat;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.tracing.Tracer;
@@ -99,9 +100,11 @@ public class TracingClientConfiguration {
    *   <li>High and low cardinality observability tags for analysis</li>
    * </ul>
    *
-   * @param observationRegistry     the Micrometer observation registry for tracing management
-   * @param cacheableJsonDataFormat the optimized JSON data format with caching capabilities
-   * @param tracer                  the Micrometer tracer for span context access and propagation
+   * @param observationRegistry      the Micrometer observation registry for tracing management
+   * @param cacheableJsonDataFormat  the optimized JSON data format with caching capabilities
+   * @param tracer                   the Micrometer tracer for span context access and propagation
+   * @param connectionPoolProperties optional HTTP connection pool settings; when {@code null} fields,
+   *                                 builder defaults apply
    * @return a tracing-enabled external task client builder
    * @see TracingExternalTaskClientBuilder
    */
@@ -110,8 +113,10 @@ public class TracingClientConfiguration {
   public TracingExternalTaskClientBuilder tracingExternalTaskClientBuilder(
       ObservationRegistry observationRegistry,
       CacheableJacksonJsonDataFormat cacheableJsonDataFormat,
-      Tracer tracer) {
-    return new TracingExternalTaskClientBuilder(observationRegistry, cacheableJsonDataFormat, tracer);
+      Tracer tracer,
+      HttpConnectionPoolProperties connectionPoolProperties) {
+    return new TracingExternalTaskClientBuilder(
+        observationRegistry, cacheableJsonDataFormat, tracer, connectionPoolProperties);
   }
 
   /**
